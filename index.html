@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f3ee">
+<title>EPUB 繁體轉換室</title>
+<style>
+:root{--bg:#f6f3ee;--card:#fffdfa;--ink:#292820;--muted:#777468;--line:#e7e1d7;--accent:#6b8067;--accent2:#e9efe5;--danger:#a64c45}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:22px 16px 56px}.hero{padding:18px 4px 20px}.eyebrow{font-size:12px;letter-spacing:.14em;color:var(--accent);font-weight:700}.hero h1{font-size:27px;line-height:1.2;margin:8px 0}.hero p{color:var(--muted);margin:8px 0 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:17px;margin:13px 0;box-shadow:0 3px 12px #332a1608}
+h2{font-size:17px;margin:0 0 12px}.sub{font-size:13px;color:var(--muted);margin:-5px 0 12px}
+.drop{border:1.5px dashed #b9c5b2;border-radius:14px;padding:22px 14px;text-align:center;background:#fbfcf9}
+.drop strong{display:block;font-size:16px}.drop small{color:var(--muted);display:block;margin-top:5px}
+input[type=file]{display:none}.btn{border:0;border-radius:12px;background:var(--accent);color:white;padding:12px 16px;font-weight:650;font-size:15px;cursor:pointer}.btn.secondary{background:var(--accent2);color:#40533d}.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--line)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}.filelist,.results{display:grid;gap:9px;margin-top:12px}.file,.result{border:1px solid var(--line);border-radius:12px;padding:11px 12px;display:flex;align-items:center;gap:10px;min-width:0}.file .name,.result .name{font-weight:600;overflow-wrap:anywhere;flex:1}.meta{font-size:12px;color:var(--muted)}.remove{border:0;background:transparent;color:var(--muted);font-size:20px;padding:4px 8px}
+label{font-size:13px;font-weight:650;display:block;margin:8px 0 5px}input[type=text],textarea{width:100%;border:1px solid var(--line);border-radius:10px;background:white;padding:10px 11px;font:inherit;color:var(--ink)}.dictrow{display:grid;grid-template-columns:1fr 1fr auto;gap:7px;margin:8px 0}.dictrow input{min-width:0}.hint{font-size:12px;color:var(--muted);margin-top:8px}
+.status{margin-top:12px;padding:10px 12px;border-radius:10px;background:#f2f0e9;color:#5e5a4d;font-size:13px;white-space:pre-wrap}.status.error{background:#f9ecea;color:var(--danger)}.progress{height:7px;background:#eeeae2;border-radius:20px;overflow:hidden;margin-top:10px}.bar{height:100%;width:0;background:var(--accent);transition:width .2s}
+a.download{color:#486345;font-weight:650;text-decoration:none;overflow-wrap:anywhere}.tag{font-size:11px;color:#52674d;background:#edf2e9;border-radius:20px;padding:3px 8px;white-space:nowrap}
+footer{color:var(--muted);font-size:12px;padding:8px 4px;line-height:1.6}
+@media(max-width:430px){main{padding:16px 12px 42px}.card{padding:14px}.dictrow{grid-template-columns:1fr 1fr}.dictrow .remove{grid-column:2;justify-self:end;margin-top:-6px}}
+</style>
+</head>
+<body>
+<main>
+<header class="hero">
+ <div class="eyebrow">PERSONAL EBOOK TOOL</div>
+ <h1>EPUB 繁體轉換室</h1>
+ <p>批次轉換小說、保留插畫，並加入自己的用詞字典。</p>
+</header>
+
+<section class="card">
+ <h2>① 選擇 EPUB 小說</h2>
+ <div class="drop">
+  <strong>匯入一本或多本 EPUB</strong>
+  <small>支援批次選取；原始檔案不會被覆寫</small>
+  <div class="actions" style="justify-content:center">
+   <label class="btn" for="epubFiles" style="margin:0;cursor:pointer">選擇 EPUB 檔案</label>
+  </div>
+  <input id="epubFiles" type="file" accept=".epub,application/epub+zip" multiple>
+ </div>
+ <div id="fileList" class="filelist"></div>
+</section>
+
+<section class="card">
+ <h2>② 自訂轉換字典</h2>
+ <p class="sub">先進行「簡體 → 台灣繁體」轉換，再套用你的自訂替換規則。</p>
+ <div id="dictRows"></div>
+ <div class="actions">
+  <button class="btn secondary" id="addRule">＋ 新增字典規則</button>
+  <button class="btn ghost" id="exportDict">匯出字典</button>
+  <label class="btn ghost" for="importDict" style="margin:0;cursor:pointer">匯入字典</label>
+  <input id="importDict" type="file" accept=".json,application/json">
+ </div>
+ <div class="hint">左欄填「轉換後想尋找的文字」，右欄填「希望替換成的文字」。例如：裡面 → 裏面。自訂規則會依序套用。</div>
+</section>
+
+<section class="card">
+ <h2>③ 開始轉換</h2>
+ <p class="sub">輸出為獨立 EPUB 檔案，不打包 ZIP。</p>
+ <button class="btn" id="convert" disabled style="width:100%">開始批次轉換</button>
+ <div class="progress"><div class="bar" id="bar"></div></div>
+ <div id="status" class="status">請先選擇 EPUB 檔案。</div>
+</section>
+
+<section class="card">
+ <h2>④ 下載轉換結果</h2>
+ <p class="sub">在 iPhone／iPad 上可點下載，或使用分享按鈕傳送到「書籍」及其他 App。</p>
+ <div id="results" class="results"><div class="meta">完成轉換後，檔案會列在這裡。</div></div>
+</section>
+<footer>
+轉換在目前裝置的瀏覽器中進行；不會把小說上傳到伺服器。插畫、字型、CSS 等非文字資源會原樣保留，不重新編碼。大型 EPUB 仍受 iPhone／iPad 可用記憶體與 Safari 能力限制；建議一次處理少量大檔案。受 DRM／加密保護的 EPUB 無法由本工具轉換。
+</footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/full.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let selected=[], outputs=[];
+const converter = (window.OpenCC && OpenCC.Converter) ? OpenCC.Converter({from:'cn',to:'tw'}) : null;
+const fmt=n=>n<1024?`${n} B`:n<1048576?`${(n/1024).toFixed(1)} KB`:`${(n/1048576).toFixed(1)} MB`;
+function setStatus(s,error=false){$('status').textContent=s;$('status').classList.toggle('error',error)}
+function addRule(a='',b=''){
+ const row=document.createElement('div');row.className='dictrow';
+ const x=document.createElement('input');x.type='text';x.placeholder='轉換後文字';x.value=a; x.setAttribute('aria-label','要尋找的文字');
+ const y=document.createElement('input');y.type='text';y.placeholder='自訂替換文字';y.value=b;y.setAttribute('aria-label','替換成的文字');
+ const del=document.createElement('button');del.className='remove';del.type='button';del.textContent='×';del.title='刪除此規則';del.onclick=()=>row.remove();
+ row.append(x,y,del);$('dictRows').append(row);
+}
+addRule('裡面','裏面');
+$('addRule').onclick=()=>addRule();
+function rules(){return [...$('dictRows').querySelectorAll('.dictrow')].map(r=>[r.children[0].value,r.children[1].value]).filter(([a,b])=>a.length&&a!==b).sort((a,b)=>b[0].length-a[0].length)}
+$('exportDict').onclick=()=>{const blob=new Blob([JSON.stringify(rules(),null,2)],{type:'application/json'});downloadBlob(blob,'epub-custom-dictionary.json')};
+$('importDict').onchange=async e=>{try{const data=JSON.parse(await e.target.files[0].text());if(!Array.isArray(data))throw Error('字典格式不正確');$('dictRows').innerHTML='';data.forEach(r=>{if(Array.isArray(r)&&r.length>=2)addRule(String(r[0]),String(r[1]))});setStatus('字典匯入完成。')}catch(err){setStatus('字典匯入失敗：'+err.message,true)}e.target.value=''};
+$('epubFiles').onchange=e=>{selected=[...selected,...[...e.target.files].filter(f=>!selected.some(x=>x.name===f.name&&x.size===f.size))];renderFiles();$('convert').disabled=!selected.length;e.target.value=''};
+function renderFiles(){$('fileList').innerHTML='';selected.forEach((f,i)=>{const d=document.createElement('div');d.className='file';const n=document.createElement('div');n.className='name';n.textContent=f.name;const m=document.createElement('div');m.className='meta';m.textContent=fmt(f.size);const b=document.createElement('button');b.className='remove';b.textContent='×';b.onclick=()=>{selected.splice(i,1);renderFiles();$('convert').disabled=!selected.length};d.append(n,m,b);$('fileList').append(d)})}
+function downloadBlob(blob,name){const a=document.createElement('a');const u=URL.createObjectURL(blob);a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+function convertText(s,dict){let out=converter?converter(s):s;for(const [a,b] of dict)out=out.split(a).join(b);return out}
+function escapeXml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;')}
+function transformMarkup(source,dict){
+ const parser=new DOMParser();
+ const doc=parser.parseFromString(source,'application/xhtml+xml');
+ if(doc.querySelector('parsererror')) return source.replace(/>([^<]+)</g,(m,t)=>'>'+escapeXml(convertText(t,dict))+'<');
+ const skip=new Set(['SCRIPT','STYLE','CODE','PRE']);
+ const walker=doc.createTreeWalker(doc,NodeFilter.SHOW_TEXT);
+ const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+ nodes.forEach(n=>{if(!n.parentElement||skip.has(n.parentElement.tagName))return;n.nodeValue=convertText(n.nodeValue,dict)});
+ doc.querySelectorAll('[title],[alt],[aria-label]').forEach(el=>['title','alt','aria-label'].forEach(a=>{if(el.hasAttribute(a))el.setAttribute(a,convertText(el.getAttribute(a),dict))}));
+ let result=new XMLSerializer().serializeToString(doc);
+ if(!/^\s*<\?xml/.test(source)&&result.startsWith('<?xml'))result=result.replace(/^<\?xml[^?]*\?>\s*/,'');
+ return result;
+}
+function shouldConvert(path){return /\.(xhtml|html|htm|xml|ncx|opf|svg|txt)$/i.test(path)}
+async function processBook(file,dict){
+ const zip=await JSZip.loadAsync(file);
+ const entries=Object.values(zip.files).filter(f=>!f.dir);
+ if(!zip.file('mimetype'))throw Error('找不到 EPUB 必要的 mimetype 檔案，可能不是標準 EPUB。');
+ const mimetype=await zip.file('mimetype').async('string');
+ if(mimetype.trim()!=='application/epub+zip')throw Error('EPUB mimetype 不正確。');
+ const converted=[];
+ for(let i=0;i<entries.length;i++){
+  const entry=entries[i];if(entry.name==='mimetype'||entry.name.startsWith('__MACOSX/'))continue;
+  if(shouldConvert(entry.name)){
+   const raw=await entry.async('string');
+   const changed=transformMarkup(raw,dict);
+   if(changed!==raw)zip.file(entry.name,changed);
+   converted.push(entry.name);
+  }
+  if(i%8===0){$('bar').style.width=`${Math.min(90,10+i/entries.length*80)}%`;await new Promise(r=>setTimeout(r,0))}
+ }
+ // Reinsert mimetype first and uncompressed, as required by EPUB packaging rules.
+ zip.remove('mimetype');zip.file('mimetype','application/epub+zip',{compression:'STORE'});
+ const blob=await zip.generateAsync({type:'blob',mimeType:'application/epub+zip',compression:'DEFLATE',compressionOptions:{level:6},streamFiles:false});
+ return {blob,converted};
+}
+$('convert').onclick=async()=>{
+ if(!selected.length)return;
+ if(!window.JSZip||!converter){setStatus('必要的轉換元件載入失敗。請確認網路連線後重新整理頁面。',true);return}
+ outputs=[];$('results').innerHTML='';$('convert').disabled=true;$('bar').style.width='0%';
+ const dict=rules();let done=0;const total=selected.length;
+ for(const file of selected){
+  setStatus(`正在轉換 ${done+1}/${total}：${file.name}`);
+  try{
+   const {blob,converted}=await processBook(file,dict);
+   const name=file.name.replace(/\.epub$/i,'')+'_繁體.epub';
+   outputs.push({name,blob});
+   addResult(name,blob,converted.length);
+  }catch(err){addResult(file.name,null,0,err.message)}
+  done++;$('bar').style.width=`${done/total*100}%`;
+ }
+ setStatus(`批次處理完成：${done} 本。成功 ${outputs.length} 本。`);
+ $('convert').disabled=false;
+};
+function addResult(name,blob,count,error){
+ const d=document.createElement('div');d.className='result';
+ const left=document.createElement('div');left.className='name';
+ const title=document.createElement('div');title.textContent=name;left.append(title);
+ const meta=document.createElement('div');meta.className='meta';meta.textContent=error?('轉換失敗：'+error):`已處理 ${count} 個文字檔 · ${fmt(blob.size)}`;left.append(meta);
+ d.append(left);
+ if(blob){
+  const a=document.createElement('a');a.className='download';a.textContent='下載';a.href=URL.createObjectURL(blob);a.download=name;d.append(a);
+  if(navigator.canShare){const b=document.createElement('button');b.className='btn secondary';b.textContent='分享';b.onclick=async()=>{try{const f=new File([blob],name,{type:'application/epub+zip'});if(navigator.canShare({files:[f]}))await navigator.share({files:[f],title:name});else setStatus('此瀏覽器不支援直接分享檔案，請使用下載。')}catch(e){if(e.name!=='AbortError')setStatus('分享失敗：'+e.message,true)}};d.append(b)}
+ }else d.style.borderColor='#e5b9b4';
+ $('results').append(d);
+}
+</script>
+</body>
+</html>
